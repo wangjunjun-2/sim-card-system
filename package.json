@@ -1,0 +1,14 @@
+{
+  "name": "sim-card-system-netlify",
+  "version": "1.0.0",
+  "private": true,
+  "type": "commonjs",
+  "scripts": {
+    "dev": "netlify dev"
+  },
+  "dependencies": {
+    "@netlify/blobs": "^8.1.0",
+    "@netlify/functions": "^3.1.8",
+    "netlify-cli": "^23.0.0"
+  }
+}

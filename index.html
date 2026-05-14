@@ -1,0 +1,1836 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>电话卡销售统计系统（本地HTML版）</title>
+  <style>
+    :root {
+      --bg: #eef4f7;
+      --panel: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #0f766e;
+      --primary-strong: #0b5f59;
+      --danger: #dc2626;
+      --border: #d4dee9;
+      --warn-bg: #fff7ed;
+      --warn-text: #9a3412;
+      --ok-bg: #ecfeff;
+      --ok-text: #155e75;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 8% 8%, #dff8f7 0%, rgba(223, 248, 247, 0) 36%),
+        radial-gradient(circle at 92% 0%, #dbeafe 0%, rgba(219, 234, 254, 0) 30%),
+        var(--bg);
+    }
+    .wrap { width: min(1200px, 95vw); margin: 0 auto; }
+    .topbar {
+      background: linear-gradient(120deg, #0f172a 0%, #111b35 55%, #0d2332 100%);
+      color: #fff;
+      padding: 14px 0;
+      margin-bottom: 18px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.22);
+    }
+    .topbar .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .title { font-size: 22px; font-weight: 800; letter-spacing: 0.3px; }
+    .breadcrumbs { color: #dbe6f8; font-size: 13px; }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.06);
+    }
+    h3 { margin: 2px 0 14px; font-size: 22px; }
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+    .panel-head h3 {
+      margin: 0;
+    }
+
+    .grid { display: grid; gap: 10px; }
+    .grid-2 { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+    .grid-3 { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+
+    .stat {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      background: linear-gradient(180deg, #fbfdff 0%, #f7fafc 100%);
+    }
+    .stat .label { color: var(--muted); font-size: 12px; }
+    .stat .value { font-size: 22px; font-weight: 700; }
+
+    label { font-size: 13px; color: var(--muted); display: block; margin-bottom: 5px; }
+    input, select, button {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 11px;
+      font-size: 14px;
+      background: #fff;
+      transition: all 0.18s ease;
+    }
+    input:focus, select:focus {
+      outline: none;
+      border-color: #5eead4;
+      box-shadow: 0 0 0 3px rgba(45, 212, 191, 0.2);
+    }
+    button {
+      cursor: pointer;
+      border: none;
+      background: var(--primary);
+      color: #fff;
+      font-weight: 600;
+      box-shadow: 0 6px 16px rgba(15, 118, 110, 0.28);
+    }
+    button:hover {
+      transform: translateY(-1px);
+      background: var(--primary-strong);
+    }
+    .btn-ghost {
+      background: #fff;
+      color: #0f172a;
+      border: 1px solid var(--border);
+      box-shadow: none;
+    }
+    .btn-ghost:hover {
+      background: #f8fafc;
+      transform: translateY(-1px);
+    }
+    .btn-danger {
+      background: var(--danger);
+      box-shadow: 0 6px 16px rgba(220, 38, 38, 0.24);
+    }
+    .btn-danger:hover { background: #b91c1c; }
+    .btn-small { width: auto; padding: 6px 10px; font-size: 13px; }
+
+    .table-wrap { overflow: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 900px;
+    }
+    th, td {
+      border-bottom: 1px solid var(--border);
+      padding: 9px 10px;
+      text-align: left;
+      vertical-align: top;
+      font-size: 14px;
+    }
+    th {
+      background: #f7fafc;
+      color: #0b2940;
+      font-weight: 700;
+      position: sticky;
+      top: 0;
+      z-index: 1;
+    }
+    tbody tr:nth-child(even) { background: #fcfdff; }
+    tbody tr:hover { background: #f1f8ff; }
+
+    .tag {
+      display: inline-block;
+      border-radius: 999px;
+      padding: 3px 9px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .tag-ok { background: var(--ok-bg); color: var(--ok-text); }
+    .tag-warn { background: var(--warn-bg); color: var(--warn-text); }
+
+    .msg {
+      padding: 10px;
+      border-radius: 8px;
+      margin-bottom: 10px;
+      background: #ecfeff;
+      border: 1px solid #a5f3fc;
+      color: #155e75;
+      display: none;
+    }
+    .import-box {
+      border: 1px dashed var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      background: linear-gradient(180deg, #fcfdff 0%, #f7faff 100%);
+      margin-top: 10px;
+    }
+    .import-result {
+      margin-top: 8px;
+      padding: 8px;
+      border-radius: 8px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      font-size: 13px;
+      color: #334155;
+      white-space: pre-wrap;
+    }
+    .import-error-list {
+      margin-top: 6px;
+      max-height: 140px;
+      overflow: auto;
+      font-size: 12px;
+      color: #991b1b;
+      background: #fff1f2;
+      border: 1px solid #fecdd3;
+      border-radius: 8px;
+      padding: 8px;
+    }
+
+    .hide { display: none !important; }
+
+    @media (max-width: 768px) {
+      .topbar .row { flex-direction: column; align-items: flex-start; }
+      table { min-width: 700px; }
+      .panel { padding: 12px; border-radius: 12px; }
+      .title { font-size: 20px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap row">
+      <div>
+        <div class="title">电话卡销售统计系统（本地HTML版）</div>
+        <div id="breadcrumbs" class="breadcrumbs">当前位置：公司列表</div>
+      </div>
+      <div class="actions">
+        <button id="btnCompanyView" class="btn-ghost btn-small">公司总览</button>
+        <button id="btnNotifyView" class="btn-ghost btn-small">消息提醒（<span id="notifyCount">0</span>）</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div id="message" class="msg"></div>
+
+    <section id="companyView" class="view">
+      <div class="panel">
+        <h3>新增公司</h3>
+        <div class="grid grid-2">
+          <div>
+            <label>公司名称</label>
+            <input id="companyName" placeholder="请输入公司名称" />
+          </div>
+          <div style="align-self:end;">
+            <button id="addCompanyBtn" type="button">新增公司</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>全局查询</h3>
+        <div class="grid grid-2">
+          <div>
+            <label>手机号或联系人名称</label>
+            <input id="globalSearchKeyword" placeholder="输入手机号或联系人名称" />
+          </div>
+          <div class="actions" style="align-self:end;">
+            <button id="runGlobalSearchBtn" type="button">查询</button>
+            <button id="resetGlobalSearchBtn" class="btn-ghost" type="button">重置</button>
+          </div>
+        </div>
+        <div id="globalSearchSummary" class="import-result" style="margin-top:12px;">等待查询</div>
+        <div class="table-wrap" style="margin-top:12px;">
+          <table>
+            <thead>
+              <tr>
+                <th>公司名称</th>
+                <th>类型名称</th>
+                <th>联系人</th>
+                <th>联系电话</th>
+                <th>手机号</th>
+                <th>制卡日期</th>
+                <th>匹配方式</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="globalSearchTbody">
+              <tr><td colspan="8">暂无查询结果</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>公司列表</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>公司名称</th>
+                <th>类型数量</th>
+                <th>手机卡总量</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="companyTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="dealerView" class="view hide">
+      <div class="panel">
+        <div class="panel-head">
+          <h3 id="dealerCompanyTitle">公司详情</h3>
+          <button id="backToCompanyBtn" class="btn-ghost btn-small" type="button">返回上一级</button>
+        </div>
+        <div id="dealerStats" class="grid grid-3"></div>
+      </div>
+
+      <div class="panel">
+        <h3>新增类型</h3>
+        <div class="grid grid-2">
+          <div><label>类型名称</label><input id="dealerName" /></div>
+          <div><label>联系人</label><input id="dealerContact" /></div>
+          <div><label>联系电话</label><input id="dealerPhone" /></div>
+          <div style="align-self:end;"><button id="addDealerBtn" type="button">新增类型</button></div>
+        </div>
+        <div class="import-box">
+          <div style="font-size:12px;color:#64748b;margin-bottom:6px;">模板字段：名称、联系人、电话；其中名称必填，其余选填。</div>
+          <div class="grid grid-2">
+            <div>
+              <label>类型批量导入（Excel/CSV）</label>
+              <input id="dealerImportFile" type="file" accept=".xlsx,.xls,.csv,text/csv" />
+            </div>
+            <div>
+              <label>重复类型处理策略</label>
+              <select id="dealerImportMode">
+                <option value="skip">跳过重复（推荐）</option>
+                <option value="update">覆盖更新重复项</option>
+                <option value="add_only">仅新增（遇重复跳过）</option>
+              </select>
+            </div>
+            <div class="actions">
+              <button id="downloadDealerTplBtn" class="btn-ghost" type="button">下载模板</button>
+              <button id="previewDealerImportBtn" type="button">预检</button>
+              <button id="confirmDealerImportBtn" type="button">确认导入</button>
+              <button id="exportDealerImportErrorsBtn" class="btn-ghost" type="button">导出失败明细</button>
+            </div>
+          </div>
+          <div id="dealerImportResult" class="import-result">等待导入</div>
+          <div id="dealerImportErrors" class="import-error-list hide"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>类型列表</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>名称</th>
+                <th>联系人</th>
+                <th>电话</th>
+                <th>手机卡总量</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="dealerTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="cardView" class="view hide">
+      <div class="panel">
+        <div class="panel-head">
+          <h3 id="cardDealerTitle">类型详情</h3>
+          <button id="backToDealerBtn" class="btn-ghost btn-small" type="button">返回上一级</button>
+        </div>
+        <div id="cardStats" class="grid grid-3"></div>
+      </div>
+
+      <div class="panel">
+        <h3>新增手机卡</h3>
+        <div class="grid grid-2">
+          <div><label>手机号</label><input id="cardPhone" /></div>
+          <div><label>制卡日期（可空）</label><input id="cardDate" type="date" /></div>
+          <div style="align-self:end;"><button id="addCardBtn" type="button">新增手机卡</button></div>
+        </div>
+        <div class="import-box">
+          <div class="grid grid-2">
+            <div>
+              <label>手机卡批量导入（Excel/CSV）</label>
+              <input id="cardImportFile" type="file" accept=".xlsx,.xls,.csv,text/csv" />
+            </div>
+            <div>
+              <label>重复手机号处理策略</label>
+              <select id="cardImportMode">
+                <option value="skip">跳过重复（推荐）</option>
+                <option value="update">覆盖更新重复项</option>
+                <option value="add_only">仅新增（遇重复跳过）</option>
+              </select>
+            </div>
+            <div class="actions">
+              <button id="downloadCardTplBtn" class="btn-ghost" type="button">下载模板</button>
+              <button id="previewCardImportBtn" type="button">预检</button>
+              <button id="confirmCardImportBtn" type="button">确认导入</button>
+              <button id="exportCardImportErrorsBtn" class="btn-ghost" type="button">导出失败明细</button>
+            </div>
+          </div>
+          <div id="cardImportResult" class="import-result">等待导入</div>
+          <div id="cardImportErrors" class="import-error-list hide"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>手机号批量删除</h3>
+        <div class="import-box">
+          <div style="font-size:12px;color:#64748b;margin-bottom:6px;">模板字段：手机号；一行一个手机号，按全系统范围删除命中的手机卡数据。</div>
+          <div class="grid grid-2">
+            <div>
+              <label>手机号批量删除（Excel/CSV）</label>
+              <input id="cardDeleteFile" type="file" accept=".xlsx,.xls,.csv,text/csv" />
+            </div>
+            <div class="actions">
+              <button id="downloadCardDeleteTplBtn" class="btn-ghost" type="button">下载模板</button>
+              <button id="previewCardDeleteBtn" type="button">预检删除</button>
+              <button id="confirmCardDeleteBtn" type="button">确认删除</button>
+              <button id="exportCardDeleteErrorsBtn" class="btn-ghost" type="button">导出失败明细</button>
+            </div>
+          </div>
+          <div id="cardDeleteResult" class="import-result">等待批量删除</div>
+          <div id="cardDeleteErrors" class="import-error-list hide"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>手机卡查询</h3>
+        <div class="grid grid-2">
+          <div>
+            <label>手机号（支持模糊）</label>
+            <input id="searchCardPhone" placeholder="输入手机号关键字" />
+          </div>
+          <div>
+            <label>制卡日期开始</label>
+            <input id="searchCardDateStart" type="date" />
+          </div>
+          <div>
+            <label>制卡日期结束</label>
+            <input id="searchCardDateEnd" type="date" />
+          </div>
+          <div class="actions">
+            <button id="searchCardBtn" type="button">查询</button>
+            <button id="resetCardSearchBtn" class="btn-ghost" type="button">重置</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="cardEditPanel" class="panel hide">
+        <h3>修改手机卡与类型信息</h3>
+        <div class="grid grid-2">
+          <div><label>手机号</label><input id="editCardPhone" /></div>
+          <div><label>制卡日期（可空）</label><input id="editCardDate" type="date" /></div>
+          <div><label>类型名称</label><input id="editDealerName" /></div>
+          <div><label>类型联系人</label><input id="editDealerContact" /></div>
+          <div><label>类型电话</label><input id="editDealerPhone" /></div>
+          <div class="actions" style="align-self:end;">
+            <button id="saveCardEditBtn" type="button">保存修改</button>
+            <button id="cancelCardEditBtn" class="btn-ghost" type="button">取消</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>手机卡明细</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>手机号</th>
+                <th>制卡日期</th>
+                <th>类型信息</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="cardTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="notifyView" class="view hide">
+      <div class="panel">
+        <h3>消息提醒模块</h3>
+        <p>规则：手机卡在制卡日期满 9 个月后提醒（距离 1 年到期提前 3 个月）。</p>
+      </div>
+
+      <div class="panel">
+        <h3>提醒列表</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>提醒内容</th>
+                <th>公司</th>
+                <th>类型</th>
+                <th>手机号</th>
+                <th>制卡日期</th>
+                <th>卡龄（月）</th>
+              </tr>
+            </thead>
+            <tbody id="notifyTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script>
+    const STATE_ENDPOINT = '/.netlify/functions/state';
+    let state = { seq: 1, companies: [] };
+    let currentCompanyId = null;
+    let currentDealerId = null;
+
+    const views = {
+      company: document.getElementById('companyView'),
+      dealer: document.getElementById('dealerView'),
+      card: document.getElementById('cardView'),
+      notify: document.getElementById('notifyView'),
+    };
+    let cardFilters = {
+      phone: '',
+      dateStart: '',
+      dateEnd: '',
+    };
+    let globalSearchKeyword = '';
+    let editingCardId = null;
+    let pendingDealerImport = null;
+    let pendingCardImport = null;
+    let pendingCardDelete = null;
+    let dealerImportLastErrors = [];
+    let cardImportLastErrors = [];
+    let cardDeleteLastErrors = [];
+    let stateLoaded = false;
+    let saveInProgress = false;
+
+    async function fetchState() {
+      const response = await fetch(STATE_ENDPOINT, {
+        method: 'GET',
+        headers: { Accept: 'application/json' },
+      });
+      const payload = await response.json();
+      if (!response.ok || !payload.ok || !payload.state) {
+        throw new Error(payload.error || '加载云端数据失败');
+      }
+      return payload.state;
+    }
+
+    async function saveState() {
+      const response = await fetch(STATE_ENDPOINT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(state),
+      });
+      const payload = await response.json();
+      if (!response.ok || !payload.ok) {
+        throw new Error(payload.error || '保存云端数据失败');
+      }
+    }
+
+    function nextId() {
+      const id = state.seq;
+      state.seq += 1;
+      return id;
+    }
+
+    function showMessage(text) {
+      const box = document.getElementById('message');
+      box.textContent = text;
+      box.style.display = 'block';
+      setTimeout(() => (box.style.display = 'none'), 1800);
+    }
+
+    function setInteractiveDisabled(disabled) {
+      document.querySelectorAll('button, input, select').forEach((el) => {
+        if (el.id === 'btnCompanyView' || el.id === 'btnNotifyView') return;
+        el.disabled = disabled;
+      });
+    }
+
+    function setView(name) {
+      Object.values(views).forEach((el) => el.classList.add('hide'));
+      views[name].classList.remove('hide');
+
+      if (name === 'company') {
+        setBreadcrumbs('当前位置：公司列表');
+      } else if (name === 'dealer') {
+        const company = getCurrentCompany();
+        setBreadcrumbs(`当前位置：公司列表 > ${company ? company.name : ''} > 类型`);
+      } else if (name === 'card') {
+        const company = getCurrentCompany();
+        const dealer = getCurrentDealer();
+        setBreadcrumbs(`当前位置：公司列表 > ${company ? company.name : ''} > ${dealer ? dealer.name : ''} > 手机卡`);
+      } else {
+        setBreadcrumbs('当前位置：消息提醒');
+      }
+    }
+
+    function setBreadcrumbs(text) {
+      document.getElementById('breadcrumbs').textContent = text;
+    }
+
+    function getCurrentCompany() {
+      return state.companies.find((c) => c.id === currentCompanyId) || null;
+    }
+
+    function getCurrentDealer() {
+      const company = getCurrentCompany();
+      if (!company) return null;
+      return company.dealers.find((d) => d.id === currentDealerId) || null;
+    }
+
+    function statHtml(label, value) {
+      return `<div class="stat"><div class="label">${label}</div><div class="value">${value}</div></div>`;
+    }
+
+    function calcDealerStats(dealer) {
+      return { total: dealer.cards.length };
+    }
+
+    function calcCompanyStats(company) {
+      let cardTotal = 0;
+      company.dealers.forEach((d) => {
+        const s = calcDealerStats(d);
+        cardTotal += s.total;
+      });
+      return { dealerCount: company.dealers.length, cardTotal };
+    }
+
+    function addMonths(dateStr, months) {
+      const d = new Date(dateStr + 'T00:00:00');
+      const originalDate = d.getDate();
+      d.setMonth(d.getMonth() + months);
+      if (d.getDate() < originalDate) d.setDate(0);
+      return d;
+    }
+
+    function monthDiff(dateStr, endDate) {
+      const start = new Date(dateStr + 'T00:00:00');
+      let months = (endDate.getFullYear() - start.getFullYear()) * 12 + (endDate.getMonth() - start.getMonth());
+      if (endDate.getDate() < start.getDate()) months -= 1;
+      return Math.max(months, 0);
+    }
+
+    function getNotifications() {
+      const today = new Date();
+      const rows = [];
+      state.companies.forEach((company) => {
+        company.dealers.forEach((dealer) => {
+          dealer.cards.forEach((card) => {
+            if (!card.cardDate) return;
+            const after9 = addMonths(card.cardDate, 9);
+            const after12 = addMonths(card.cardDate, 12);
+            if (today >= after9 && today < after12) {
+              rows.push({
+                companyName: company.name,
+                dealerName: dealer.name,
+                phoneNumber: card.phoneNumber,
+                cardDate: card.cardDate,
+                ageMonths: monthDiff(card.cardDate, today),
+              });
+            }
+          });
+        });
+      });
+      rows.sort((a, b) => a.cardDate.localeCompare(b.cardDate));
+      return rows;
+    }
+
+    function refreshNotifyCount() {
+      document.getElementById('notifyCount').textContent = getNotifications().length;
+    }
+
+    function renderCompanies() {
+      const tbody = document.getElementById('companyTbody');
+      if (!state.companies.length) {
+        tbody.innerHTML = '<tr><td colspan="7">暂无公司数据</td></tr>';
+        return;
+      }
+      tbody.innerHTML = state.companies
+        .map((c) => {
+          const s = calcCompanyStats(c);
+          return `<tr>
+            <td>${c.id}</td>
+            <td>${escapeHtml(c.name)}</td>
+            <td>${s.dealerCount}</td>
+            <td>${s.cardTotal}</td>
+            <td>
+              <div class="actions">
+                <button class="btn-small btn-ghost" onclick="openCompany(${c.id})">进入公司</button>
+                <button class="btn-small" onclick="editCompany(${c.id})">修改</button>
+                <button class="btn-small btn-danger" onclick="deleteCompany(${c.id})">删除</button>
+              </div>
+            </td>
+          </tr>`;
+        })
+        .join('');
+    }
+
+    function buildGlobalSearchResults(keyword) {
+      const trimmed = String(keyword || '').trim();
+      if (!trimmed) return [];
+      const lower = trimmed.toLowerCase();
+      const rows = [];
+
+      state.companies.forEach((company) => {
+        company.dealers.forEach((dealer) => {
+          const contactMatch = String(dealer.contactPerson || '').toLowerCase().includes(lower);
+          const cards = dealer.cards || [];
+
+          cards.forEach((card) => {
+            const phoneMatch = String(card.phoneNumber || '').includes(trimmed);
+            if (!contactMatch && !phoneMatch) return;
+            const reasons = [];
+            if (phoneMatch) reasons.push('手机号匹配');
+            if (contactMatch) reasons.push('联系人匹配');
+            rows.push({
+              companyId: company.id,
+              dealerId: dealer.id,
+              companyName: company.name,
+              dealerName: dealer.name,
+              contactPerson: dealer.contactPerson || '-',
+              phone: dealer.phone || '-',
+              phoneNumber: card.phoneNumber || '-',
+              cardDate: card.cardDate || '-',
+              matchReason: reasons.join('、'),
+            });
+          });
+
+          if (contactMatch && !cards.length) {
+            rows.push({
+              companyId: company.id,
+              dealerId: dealer.id,
+              companyName: company.name,
+              dealerName: dealer.name,
+              contactPerson: dealer.contactPerson || '-',
+              phone: dealer.phone || '-',
+              phoneNumber: '-',
+              cardDate: '-',
+              matchReason: '联系人匹配',
+            });
+          }
+        });
+      });
+
+      return rows;
+    }
+
+    function renderGlobalSearchResults() {
+      const tbody = document.getElementById('globalSearchTbody');
+      const summary = document.getElementById('globalSearchSummary');
+      const keyword = String(globalSearchKeyword || '').trim();
+
+      if (!keyword) {
+        summary.textContent = '等待查询';
+        tbody.innerHTML = '<tr><td colspan="8">暂无查询结果</td></tr>';
+        return;
+      }
+
+      const rows = buildGlobalSearchResults(keyword);
+      if (!rows.length) {
+        summary.textContent = `查询关键字：${keyword}；未找到匹配结果`;
+        tbody.innerHTML = '<tr><td colspan="8">未找到匹配结果</td></tr>';
+        return;
+      }
+
+      summary.textContent = `查询关键字：${keyword}；共匹配 ${rows.length} 条结果`;
+      tbody.innerHTML = rows
+        .map((row) => `<tr>
+          <td>${escapeHtml(row.companyName)}</td>
+          <td>${escapeHtml(row.dealerName)}</td>
+          <td>${escapeHtml(row.contactPerson)}</td>
+          <td>${escapeHtml(row.phone)}</td>
+          <td>${escapeHtml(row.phoneNumber)}</td>
+          <td>${escapeHtml(row.cardDate)}</td>
+          <td>${escapeHtml(row.matchReason)}</td>
+          <td>
+            <div class="actions">
+              <button class="btn-small btn-ghost" onclick="openCompany(${row.companyId})">进入公司</button>
+              <button class="btn-small" onclick="openDealerFromSearch(${row.companyId}, ${row.dealerId})">查看类型</button>
+            </div>
+          </td>
+        </tr>`)
+        .join('');
+    }
+
+    function renderDealers() {
+      const company = getCurrentCompany();
+      if (!company) return;
+
+      document.getElementById('dealerCompanyTitle').textContent = `公司：${company.name}`;
+      const cs = calcCompanyStats(company);
+      document.getElementById('dealerStats').innerHTML = [
+        statHtml('类型数量', cs.dealerCount),
+        statHtml('手机卡总量', cs.cardTotal),
+      ].join('');
+
+      const tbody = document.getElementById('dealerTbody');
+      if (!company.dealers.length) {
+        tbody.innerHTML = '<tr><td colspan="6">暂无类型数据</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = company.dealers
+        .map((d) => {
+          const s = calcDealerStats(d);
+          return `<tr>
+            <td>${d.id}</td>
+            <td>${escapeHtml(d.name)}</td>
+            <td>${escapeHtml(d.contactPerson || '-')}</td>
+            <td>${escapeHtml(d.phone || '-')}</td>
+            <td>${s.total}</td>
+            <td>
+              <div class="actions">
+                <button class="btn-small btn-ghost" onclick="openDealer(${d.id})">管理手机卡</button>
+                <button class="btn-small" onclick="editDealer(${d.id})">修改</button>
+                <button class="btn-small btn-danger" onclick="deleteDealer(${d.id})">删除</button>
+              </div>
+            </td>
+          </tr>`;
+        })
+        .join('');
+    }
+
+    function renderCards() {
+      const company = getCurrentCompany();
+      const dealer = getCurrentDealer();
+      if (!company || !dealer) return;
+
+      document.getElementById('cardDealerTitle').textContent = `类型：${dealer.name}（公司：${company.name}）`;
+      const ds = calcDealerStats(dealer);
+      document.getElementById('cardStats').innerHTML = [
+        statHtml('手机卡总量', ds.total),
+      ].join('');
+
+      const filteredCards = filterDealerCards(dealer.cards);
+      const tbody = document.getElementById('cardTbody');
+      if (!filteredCards.length) {
+        tbody.innerHTML = '<tr><td colspan="7">暂无手机卡数据</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filteredCards
+        .map((c) => {
+          return `<tr>
+            <td>${c.id}</td>
+            <td>${escapeHtml(c.phoneNumber)}</td>
+            <td>${escapeHtml(c.cardDate || '-')}</td>
+            <td>
+              名称：${escapeHtml(dealer.name)}<br>
+              联系人：${escapeHtml(dealer.contactPerson || '-')}<br>
+              电话：${escapeHtml(dealer.phone || '-')}
+            </td>
+            <td>
+              <div class="actions">
+                <button class="btn-small" onclick="editCard(${c.id})">修改</button>
+                <button class="btn-small btn-danger" onclick="deleteCard(${c.id})">删除</button>
+              </div>
+            </td>
+          </tr>`;
+        })
+        .join('');
+    }
+
+    function filterDealerCards(cards) {
+      return cards.filter((c) => {
+        if (cardFilters.phone && !String(c.phoneNumber || '').includes(cardFilters.phone)) return false;
+        if (cardFilters.dateStart) {
+          if (!c.cardDate || c.cardDate < cardFilters.dateStart) return false;
+        }
+        if (cardFilters.dateEnd) {
+          if (!c.cardDate || c.cardDate > cardFilters.dateEnd) return false;
+        }
+        return true;
+      });
+    }
+
+    function applyCardSearch() {
+      const dateStart = document.getElementById('searchCardDateStart').value;
+      const dateEnd = document.getElementById('searchCardDateEnd').value;
+      if (dateStart && dateEnd && dateStart > dateEnd) {
+        showMessage('制卡日期开始不能大于结束日期');
+        return;
+      }
+      cardFilters = {
+        phone: document.getElementById('searchCardPhone').value.trim(),
+        dateStart,
+        dateEnd,
+      };
+      renderCards();
+      showMessage('查询完成');
+    }
+
+    function resetCardSearch() {
+      document.getElementById('searchCardPhone').value = '';
+      document.getElementById('searchCardDateStart').value = '';
+      document.getElementById('searchCardDateEnd').value = '';
+      cardFilters = { phone: '', dateStart: '', dateEnd: '' };
+      renderCards();
+      showMessage('已重置查询条件');
+    }
+
+    function renderNotifications() {
+      const rows = getNotifications();
+      const tbody = document.getElementById('notifyTbody');
+      if (!rows.length) {
+        tbody.innerHTML = '<tr><td colspan="6">暂无提醒</td></tr>';
+        return;
+      }
+      tbody.innerHTML = rows
+        .map((r) => `<tr>
+          <td><span class="tag tag-warn">手机卡即将过期，请及时处理</span></td>
+          <td>${escapeHtml(r.companyName)}</td>
+          <td>${escapeHtml(r.dealerName)}</td>
+          <td>${escapeHtml(r.phoneNumber)}</td>
+          <td>${escapeHtml(r.cardDate)}</td>
+          <td>${r.ageMonths}</td>
+        </tr>`)
+        .join('');
+    }
+
+    function renderAllViews() {
+      refreshNotifyCount();
+      renderCompanies();
+      renderGlobalSearchResults();
+      if (currentCompanyId !== null) renderDealers();
+      if (currentDealerId !== null) renderCards();
+      renderNotifications();
+    }
+
+    async function refreshAll() {
+      if (!stateLoaded) return;
+      if (saveInProgress) return;
+      saveInProgress = true;
+      setInteractiveDisabled(true);
+      try {
+        await saveState();
+        renderAllViews();
+      } catch (error) {
+        renderAllViews();
+        showMessage(error.message || '保存云端数据失败');
+      } finally {
+        saveInProgress = false;
+        setInteractiveDisabled(false);
+      }
+    }
+
+    async function initializeApp() {
+      setInteractiveDisabled(true);
+      document.getElementById('globalSearchSummary').textContent = '加载云端数据中...';
+      try {
+        state = await fetchState();
+        stateLoaded = true;
+        renderAllViews();
+        setView('company');
+        document.getElementById('globalSearchSummary').textContent = '等待查询';
+      } catch (error) {
+        stateLoaded = false;
+        document.getElementById('globalSearchSummary').textContent = '加载失败';
+        showMessage(error.message || '加载云端数据失败');
+      } finally {
+        if (stateLoaded) setInteractiveDisabled(false);
+      }
+    }
+
+    function applyGlobalSearch() {
+      globalSearchKeyword = document.getElementById('globalSearchKeyword').value.trim();
+      renderGlobalSearchResults();
+      if (globalSearchKeyword) {
+        showMessage('查询完成');
+      } else {
+        showMessage('请输入手机号或联系人名称');
+      }
+    }
+
+    function resetGlobalSearch() {
+      globalSearchKeyword = '';
+      document.getElementById('globalSearchKeyword').value = '';
+      renderGlobalSearchResults();
+      showMessage('已重置查询条件');
+    }
+
+    function openCompany(companyId) {
+      currentCompanyId = companyId;
+      currentDealerId = null;
+      renderDealers();
+      setView('dealer');
+    }
+
+    function openDealer(dealerId) {
+      currentDealerId = dealerId;
+      renderCards();
+      setView('card');
+    }
+
+    function openDealerFromSearch(companyId, dealerId) {
+      currentCompanyId = companyId;
+      currentDealerId = dealerId;
+      renderCards();
+      setView('card');
+    }
+
+    function addCompany() {
+      const nameEl = document.getElementById('companyName');
+      const name = nameEl.value.trim();
+      if (!name) return showMessage('公司名称不能为空');
+      if (state.companies.some((c) => c.name === name)) return showMessage('公司名称已存在');
+      state.companies.unshift({ id: nextId(), name, dealers: [] });
+      nameEl.value = '';
+      refreshAll();
+      showMessage('公司新增成功');
+    }
+
+    function editCompany(companyId) {
+      const company = state.companies.find((c) => c.id === companyId);
+      if (!company) return;
+      const name = prompt('请输入新的公司名称', company.name);
+      if (name === null) return;
+      const v = name.trim();
+      if (!v) return showMessage('公司名称不能为空');
+      if (state.companies.some((c) => c.id !== companyId && c.name === v)) return showMessage('公司名称已存在');
+      company.name = v;
+      refreshAll();
+      showMessage('公司修改成功');
+    }
+
+    function deleteCompany(companyId) {
+      if (!confirm('确认删除公司及其全部类型和手机卡？')) return;
+      state.companies = state.companies.filter((c) => c.id !== companyId);
+      if (currentCompanyId === companyId) {
+        currentCompanyId = null;
+        currentDealerId = null;
+        setView('company');
+      }
+      refreshAll();
+      showMessage('公司已删除');
+    }
+
+    function addDealer() {
+      const company = getCurrentCompany();
+      if (!company) return;
+      const name = document.getElementById('dealerName').value.trim();
+      const contactPerson = document.getElementById('dealerContact').value.trim();
+      const phone = document.getElementById('dealerPhone').value.trim();
+
+      if (!name) return showMessage('类型名称不能为空');
+
+      company.dealers.unshift({
+        id: nextId(),
+        name,
+        contactPerson,
+        phone,
+        cards: [],
+      });
+
+      document.getElementById('dealerName').value = '';
+      document.getElementById('dealerContact').value = '';
+      document.getElementById('dealerPhone').value = '';
+
+      refreshAll();
+      showMessage('类型新增成功');
+    }
+
+    function editDealer(dealerId) {
+      const dealer = getCurrentCompany()?.dealers.find((d) => d.id === dealerId);
+      if (!dealer) return;
+
+      const name = prompt('类型名称', dealer.name);
+      if (name === null) return;
+      const v = name.trim();
+      if (!v) return showMessage('类型名称不能为空');
+
+      const contact = prompt('联系人', dealer.contactPerson || '') ?? dealer.contactPerson;
+      const phone = prompt('联系电话', dealer.phone || '') ?? dealer.phone;
+
+      dealer.name = v;
+      dealer.contactPerson = (contact || '').trim();
+      dealer.phone = (phone || '').trim();
+      refreshAll();
+      showMessage('类型修改成功');
+    }
+
+    function deleteDealer(dealerId) {
+      const company = getCurrentCompany();
+      if (!company) return;
+      if (!confirm('确认删除该类型及其全部手机卡？')) return;
+      company.dealers = company.dealers.filter((d) => d.id !== dealerId);
+      if (currentDealerId === dealerId) {
+        currentDealerId = null;
+        setView('dealer');
+      }
+      refreshAll();
+      showMessage('类型已删除');
+    }
+
+    function toggleEditPanel(show) {
+      const panel = document.getElementById('cardEditPanel');
+      if (show) {
+        panel.classList.remove('hide');
+        panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      } else {
+        panel.classList.add('hide');
+      }
+    }
+
+    function addCard() {
+      const dealer = getCurrentDealer();
+      if (!dealer) return;
+
+      const phoneNumber = document.getElementById('cardPhone').value.trim();
+      const cardDate = document.getElementById('cardDate').value;
+
+      if (!phoneNumber) return showMessage('手机号不能为空');
+
+      dealer.cards.unshift({
+        id: nextId(),
+        phoneNumber,
+        cardDate,
+      });
+
+      document.getElementById('cardPhone').value = '';
+      document.getElementById('cardDate').value = '';
+
+      refreshAll();
+      showMessage('手机卡新增成功');
+    }
+
+    function editCard(cardId) {
+      const dealer = getCurrentDealer();
+      if (!dealer) return;
+      const card = dealer.cards.find((c) => c.id === cardId);
+      if (!card) return;
+      editingCardId = cardId;
+      document.getElementById('editCardPhone').value = card.phoneNumber || '';
+      document.getElementById('editCardDate').value = card.cardDate || '';
+      document.getElementById('editDealerName').value = dealer.name || '';
+      document.getElementById('editDealerContact').value = dealer.contactPerson || '';
+      document.getElementById('editDealerPhone').value = dealer.phone || '';
+      toggleEditPanel(true);
+    }
+
+    function saveCardEdit() {
+      const dealer = getCurrentDealer();
+      if (!dealer || editingCardId === null) return;
+      const card = dealer.cards.find((c) => c.id === editingCardId);
+      if (!card) return;
+
+      const phoneNumber = document.getElementById('editCardPhone').value.trim();
+      const cardDate = document.getElementById('editCardDate').value;
+      const dealerName = document.getElementById('editDealerName').value.trim();
+      const dealerContact = document.getElementById('editDealerContact').value.trim();
+      const dealerPhone = document.getElementById('editDealerPhone').value.trim();
+
+      if (!phoneNumber) return showMessage('手机号不能为空');
+      if (!dealerName) return showMessage('类型名称不能为空');
+
+      card.phoneNumber = phoneNumber;
+      card.cardDate = cardDate || '';
+
+      dealer.name = dealerName;
+      dealer.contactPerson = dealerContact;
+      dealer.phone = dealerPhone;
+
+      editingCardId = null;
+      toggleEditPanel(false);
+      refreshAll();
+      showMessage('手机卡与类型信息修改成功');
+    }
+
+    function cancelCardEdit() {
+      editingCardId = null;
+      toggleEditPanel(false);
+    }
+
+    function deleteCard(cardId) {
+      const dealer = getCurrentDealer();
+      if (!dealer) return;
+      if (!confirm('确认删除该手机卡？')) return;
+      dealer.cards = dealer.cards.filter((c) => c.id !== cardId);
+      refreshAll();
+      showMessage('手机卡已删除');
+    }
+
+    function escapeHtml(v) {
+      return String(v)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function detectDelimiter(text) {
+      const src = String(text || '');
+      const line = src
+        .replace(/^\uFEFF/, '')
+        .split(/\r?\n/)
+        .map((x) => x.trim())
+        .find((x) => x.length > 0) || '';
+      const candidates = [',', ';', '\t', '，'];
+      let best = ',';
+      let bestCount = -1;
+      candidates.forEach((d) => {
+        const cnt = (line.split(d).length - 1);
+        if (cnt > bestCount) {
+          best = d;
+          bestCount = cnt;
+        }
+      });
+      return best;
+    }
+
+    function parseCsv(text) {
+      const delimiter = detectDelimiter(text);
+      const rows = [];
+      let row = [];
+      let value = '';
+      let i = 0;
+      let inQuotes = false;
+      const src = String(text || '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+      while (i < src.length) {
+        const ch = src[i];
+        if (inQuotes) {
+          if (ch === '"') {
+            if (src[i + 1] === '"') {
+              value += '"';
+              i += 1;
+            } else {
+              inQuotes = false;
+            }
+          } else {
+            value += ch;
+          }
+        } else if (ch === '"') {
+          inQuotes = true;
+        } else if (ch === delimiter) {
+          row.push(value);
+          value = '';
+        } else if (ch === '\n') {
+          row.push(value);
+          rows.push(row);
+          row = [];
+          value = '';
+        } else {
+          value += ch;
+        }
+        i += 1;
+      }
+      row.push(value);
+      rows.push(row);
+      return rows.filter((r) => r.some((c) => String(c).trim() !== ''));
+    }
+
+    function normalizeHeader(h) {
+      return String(h || '')
+        .replace(/^\uFEFF/, '')
+        .replace(/\u00A0/g, ' ')
+        .replace(/[“”]/g, '"')
+        .trim();
+    }
+
+    function csvRowsToObjects(rows) {
+      if (!rows.length) return [];
+      let headerIndex = 0;
+      const firstCell = normalizeHeader((rows[0] && rows[0][0]) || '').toLowerCase();
+      if (firstCell.startsWith('sep=')) {
+        headerIndex = 1;
+      }
+      if (!rows[headerIndex]) return [];
+      const headers = rows[headerIndex].map(normalizeHeader);
+      return rows.slice(headerIndex + 1).map((r, idx) => {
+        const obj = { __rowNum: idx + headerIndex + 2 };
+        headers.forEach((h, i) => {
+          obj[h] = String(r[i] ?? '').trim();
+        });
+        return obj;
+      });
+    }
+
+    function isValidDateStr(v) {
+      if (!v) return true;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
+      const y = Number(v.slice(0, 4));
+      const m = Number(v.slice(5, 7));
+      const d = Number(v.slice(8, 10));
+      const dt = new Date(y, m - 1, d);
+      return dt.getFullYear() === y && dt.getMonth() === (m - 1) && dt.getDate() === d;
+    }
+
+    function normalizeCardDateValue(v) {
+      const raw = String(v ?? '').trim();
+      if (!raw) return '';
+      if (/^\d{8}$/.test(raw)) {
+        const ymd = `${raw.slice(0, 4)}-${raw.slice(4, 6)}-${raw.slice(6, 8)}`;
+        if (isValidDateStr(ymd)) return ymd;
+      }
+      return raw;
+    }
+
+    function downloadTextFile(filename, content) {
+      const blob = new Blob([content], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function getHeaderIndex(rows) {
+      let hi = 0;
+      const firstCell = normalizeHeader((rows[0] && rows[0][0]) || '').toLowerCase();
+      if (firstCell.startsWith('sep=')) hi = 1;
+      return hi;
+    }
+
+    function getDetectedHeaders(rows) {
+      const hi = getHeaderIndex(rows);
+      return (rows[hi] || []).map(normalizeHeader).filter(Boolean);
+    }
+
+    function readFileAsArrayBuffer(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(new Error('读取文件失败'));
+        reader.readAsArrayBuffer(file);
+      });
+    }
+
+    function decodeCsvBuffer(buffer) {
+      const utf8 = new TextDecoder('utf-8').decode(buffer);
+      if (!utf8.includes('�')) return utf8;
+      try {
+        const gb = new TextDecoder('gb18030').decode(buffer);
+        return gb;
+      } catch (_e) {
+        return utf8;
+      }
+    }
+
+    async function readRowsFromImportFile(file) {
+      const name = (file.name || '').toLowerCase();
+      const isExcel = name.endsWith('.xlsx') || name.endsWith('.xls');
+      const buf = await readFileAsArrayBuffer(file);
+      if (isExcel) {
+        if (typeof XLSX === 'undefined') {
+          throw new Error('Excel解析组件未加载，请保持网络连接后刷新页面重试');
+        }
+        const wb = XLSX.read(buf, { type: 'array' });
+        const sheetName = wb.SheetNames[0];
+        if (!sheetName) return [];
+        const ws = wb.Sheets[sheetName];
+        return XLSX.utils.sheet_to_json(ws, { header: 1, defval: '', raw: false, dateNF: 'yyyy-mm-dd' });
+      }
+      const text = decodeCsvBuffer(buf);
+      return parseCsv(text);
+    }
+
+    function showImportResult(resultId, errorsId, summary, errors) {
+      document.getElementById(resultId).textContent = summary;
+      const errBox = document.getElementById(errorsId);
+      if (errors && errors.length) {
+        errBox.classList.remove('hide');
+        errBox.innerHTML = errors.map((e) => escapeHtml(e)).join('<br>');
+      } else {
+        errBox.classList.add('hide');
+        errBox.innerHTML = '';
+      }
+    }
+
+    function toCsvCell(v) {
+      const text = String(v ?? '');
+      if (text.includes(',') || text.includes('"') || text.includes('\n')) {
+        return `"${text.replace(/"/g, '""')}"`;
+      }
+      return text;
+    }
+
+    function exportImportErrors(type) {
+      const isDealer = type === 'dealer';
+      const isCardDelete = type === 'card-delete';
+      const errors = isDealer
+        ? dealerImportLastErrors
+        : (isCardDelete ? cardDeleteLastErrors : cardImportLastErrors);
+      if (!errors.length) {
+        showMessage('暂无失败明细可导出');
+        return;
+      }
+      const lines = ['错误信息'];
+      errors.forEach((e) => lines.push(toCsvCell(e)));
+      const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+      const filename = isDealer
+        ? `类型导入失败明细-${stamp}.csv`
+        : (isCardDelete ? `手机号批量删除失败明细-${stamp}.csv` : `手机卡导入失败明细-${stamp}.csv`);
+      downloadTextFile(filename, lines.join('\n') + '\n');
+    }
+
+    function getAllCards() {
+      const cards = [];
+      state.companies.forEach((company) => {
+        company.dealers.forEach((dealer) => {
+          dealer.cards.forEach((card) => cards.push({ company, dealer, card }));
+        });
+      });
+      return cards;
+    }
+
+    async function previewDealerImport() {
+      const company = getCurrentCompany();
+      if (!company) return showMessage('请先进入一个公司');
+      const file = document.getElementById('dealerImportFile').files[0];
+      if (!file) return showMessage('请先选择类型导入文件');
+      const mode = document.getElementById('dealerImportMode').value;
+      try {
+        const rows = await readRowsFromImportFile(file);
+        const list = csvRowsToObjects(rows);
+        const required = ['名称', '联系人', '电话'];
+        const headers = getDetectedHeaders(rows);
+        const hasNew = required.every((k) => headers.includes(k));
+      const hasOld = ['渠道商名称', '联系人', '联系电话'].every((k) => headers.includes(k));
+        const missing = (!hasNew && !hasOld) ? required : [];
+        if (missing.length) {
+          pendingDealerImport = null;
+          const detected = getDetectedHeaders(rows);
+          dealerImportLastErrors = [
+            `缺少字段：${missing.join('、')}`,
+            `识别到的表头：${detected.length ? detected.join('、') : '（空）'}`,
+          ];
+          showImportResult(
+            'dealerImportResult',
+            'dealerImportErrors',
+            '预检失败：模板字段不完整',
+            dealerImportLastErrors
+          );
+          return;
+        }
+
+        let addCount = 0;
+        let updateCount = 0;
+        let skipCount = 0;
+        const errors = [];
+        const ops = [];
+
+        list.forEach((r) => {
+          const name = ((r['名称'] ?? r['渠道商名称']) || '').trim();
+          const contact = (r['联系人'] || '').trim();
+          const phone = ((r['电话'] ?? r['联系电话']) || '').trim();
+          if (!name) {
+            errors.push(`第${r.__rowNum}行：名称不能为空`);
+            return;
+          }
+          const exist = company.dealers.find((d) => d.name === name);
+          if (!exist) {
+            addCount += 1;
+            ops.push({ type: 'add', name, contact, phone });
+            return;
+          }
+          if (mode === 'update') {
+            updateCount += 1;
+            ops.push({ type: 'update', targetId: exist.id, name, contact, phone });
+          } else {
+            skipCount += 1;
+          }
+        });
+
+        pendingDealerImport = { companyId: company.id, ops, mode };
+        dealerImportLastErrors = errors;
+        showImportResult(
+          'dealerImportResult',
+          'dealerImportErrors',
+          `预检完成：新增 ${addCount} 条，更新 ${updateCount} 条，跳过 ${skipCount} 条，错误 ${errors.length} 条`,
+          errors
+        );
+      } catch (e) {
+        pendingDealerImport = null;
+        dealerImportLastErrors = [e.message || '读取导入文件失败'];
+        showImportResult(
+          'dealerImportResult',
+          'dealerImportErrors',
+          '预检失败：文件读取异常',
+          dealerImportLastErrors
+        );
+      }
+    }
+
+    function confirmDealerImport() {
+      const company = getCurrentCompany();
+      if (!company) return showMessage('请先进入一个公司');
+      if (!pendingDealerImport || pendingDealerImport.companyId !== company.id) {
+        return showMessage('请先预检类型导入文件');
+      }
+      pendingDealerImport.ops.forEach((op) => {
+        if (op.type === 'add') {
+          company.dealers.unshift({
+            id: nextId(),
+            name: op.name,
+            contactPerson: op.contact,
+            phone: op.phone,
+            cards: [],
+          });
+        } else if (op.type === 'update') {
+          const d = company.dealers.find((x) => x.id === op.targetId);
+          if (!d) return;
+          d.name = op.name;
+          d.contactPerson = op.contact;
+          d.phone = op.phone;
+        }
+      });
+      const affected = pendingDealerImport.ops.length;
+      pendingDealerImport = null;
+      refreshAll();
+      showMessage(`类型导入完成，共处理 ${affected} 条`);
+    }
+
+    async function previewCardImport() {
+      const dealer = getCurrentDealer();
+      if (!dealer) return showMessage('请先进入一个类型');
+      const file = document.getElementById('cardImportFile').files[0];
+      if (!file) return showMessage('请先选择手机卡导入文件');
+      const mode = document.getElementById('cardImportMode').value;
+      try {
+        const rows = await readRowsFromImportFile(file);
+        const list = csvRowsToObjects(rows);
+        const required = ['手机号', '制卡日期'];
+        const headers = getDetectedHeaders(rows);
+        const missing = required.filter((k) => !headers.includes(k));
+        if (missing.length) {
+          pendingCardImport = null;
+          cardImportLastErrors = [`缺少字段：${missing.join('、')}`];
+          showImportResult(
+            'cardImportResult',
+            'cardImportErrors',
+            '预检失败：模板字段不完整',
+            cardImportLastErrors
+          );
+          return;
+        }
+
+        const allCards = getAllCards();
+        let addCount = 0;
+        let updateCount = 0;
+        let skipCount = 0;
+        const errors = [];
+        const ops = [];
+
+        list.forEach((r) => {
+          const phoneNumber = (r['手机号'] || '').trim();
+          const originalCardDate = r['制卡日期'] || '';
+          const cardDate = normalizeCardDateValue(originalCardDate);
+
+          if (!phoneNumber) {
+            errors.push(`第${r.__rowNum}行：手机号不能为空`);
+            return;
+          }
+          if (String(originalCardDate).trim() && !/^\d{8}$/.test(String(originalCardDate).trim())) {
+            errors.push(`第${r.__rowNum}行：制卡日期格式错误，必须为8位数字，例如 20260101`);
+            return;
+          }
+          if (String(originalCardDate).trim() && !isValidDateStr(cardDate)) {
+            errors.push(`第${r.__rowNum}行：制卡日期非法，请检查日期是否真实存在，例如 20260230 不合法`);
+            return;
+          }
+
+          const existAny = allCards.find((x) => x.card.phoneNumber === phoneNumber);
+          if (!existAny) {
+            addCount += 1;
+            ops.push({ type: 'add', phoneNumber, cardDate });
+            return;
+          }
+          if (mode === 'update') {
+            updateCount += 1;
+            ops.push({
+              type: 'update',
+              targetDealerId: existAny.dealer.id,
+              targetCardId: existAny.card.id,
+              phoneNumber,
+              cardDate,
+            });
+          } else {
+            skipCount += 1;
+          }
+        });
+
+        pendingCardImport = { dealerId: dealer.id, ops, mode };
+        cardImportLastErrors = errors;
+        showImportResult(
+          'cardImportResult',
+          'cardImportErrors',
+          `预检完成：新增 ${addCount} 条，更新 ${updateCount} 条，跳过 ${skipCount} 条，错误 ${errors.length} 条`,
+          errors
+        );
+      } catch (e) {
+        pendingCardImport = null;
+        cardImportLastErrors = [e.message || '读取导入文件失败'];
+        showImportResult(
+          'cardImportResult',
+          'cardImportErrors',
+          '预检失败：文件读取异常',
+          cardImportLastErrors
+        );
+      }
+    }
+
+    function confirmCardImport() {
+      const dealer = getCurrentDealer();
+      if (!dealer) return showMessage('请先进入一个类型');
+      if (!pendingCardImport || pendingCardImport.dealerId !== dealer.id) {
+        return showMessage('请先预检手机卡导入文件');
+      }
+      pendingCardImport.ops.forEach((op) => {
+        if (op.type === 'add') {
+          dealer.cards.unshift({
+            id: nextId(),
+            phoneNumber: op.phoneNumber,
+            cardDate: op.cardDate,
+          });
+          return;
+        }
+        if (op.type === 'update') {
+          state.companies.forEach((c) => {
+            c.dealers.forEach((d) => {
+              const card = d.cards.find((x) => x.id === op.targetCardId);
+              if (!card) return;
+              card.phoneNumber = op.phoneNumber;
+              card.cardDate = op.cardDate;
+            });
+          });
+        }
+      });
+      const affected = pendingCardImport.ops.length;
+      pendingCardImport = null;
+      refreshAll();
+      showMessage(`手机卡导入完成，共处理 ${affected} 条`);
+    }
+
+    async function previewCardDelete() {
+      const dealer = getCurrentDealer();
+      if (!dealer) return showMessage('请先进入一个类型');
+      const file = document.getElementById('cardDeleteFile').files[0];
+      if (!file) return showMessage('请先选择手机号批量删除文件');
+      try {
+        const rows = await readRowsFromImportFile(file);
+        const list = csvRowsToObjects(rows);
+        const required = ['手机号'];
+        const headers = getDetectedHeaders(rows);
+        const missing = required.filter((k) => !headers.includes(k));
+        if (missing.length) {
+          pendingCardDelete = null;
+          cardDeleteLastErrors = [`缺少字段：${missing.join('、')}`];
+          showImportResult(
+            'cardDeleteResult',
+            'cardDeleteErrors',
+            '预检失败：模板字段不完整',
+            cardDeleteLastErrors
+          );
+          return;
+        }
+
+        const allCards = getAllCards();
+        const seenPhones = new Set();
+        const deleteCardIds = new Set();
+        let totalRows = 0;
+        let matchedPhoneCount = 0;
+        let duplicateCount = 0;
+        let missCount = 0;
+        let emptyCount = 0;
+        const errors = [];
+
+        list.forEach((r) => {
+          totalRows += 1;
+          const phoneNumber = (r['手机号'] || '').trim();
+          if (!phoneNumber) {
+            emptyCount += 1;
+            errors.push(`第${r.__rowNum}行：手机号不能为空`);
+            return;
+          }
+          if (seenPhones.has(phoneNumber)) {
+            duplicateCount += 1;
+            errors.push(`第${r.__rowNum}行：手机号 ${phoneNumber} 重复，已按首次出现处理`);
+            return;
+          }
+          seenPhones.add(phoneNumber);
+
+          const matches = allCards.filter((x) => x.card.phoneNumber === phoneNumber);
+          if (!matches.length) {
+            missCount += 1;
+            errors.push(`第${r.__rowNum}行：手机号 ${phoneNumber} 未匹配到手机卡数据`);
+            return;
+          }
+
+          matchedPhoneCount += 1;
+          matches.forEach((x) => deleteCardIds.add(x.card.id));
+        });
+
+        pendingCardDelete = {
+          deleteCardIds: Array.from(deleteCardIds),
+          matchedPhoneCount,
+        };
+        cardDeleteLastErrors = errors;
+        showImportResult(
+          'cardDeleteResult',
+          'cardDeleteErrors',
+          `预检完成：共 ${totalRows} 行，命中手机号 ${matchedPhoneCount} 个，可删除手机卡 ${deleteCardIds.size} 条，重复 ${duplicateCount} 行，未命中 ${missCount} 行，错误 ${emptyCount} 行`,
+          errors
+        );
+      } catch (e) {
+        pendingCardDelete = null;
+        cardDeleteLastErrors = [e.message || '读取删除文件失败'];
+        showImportResult(
+          'cardDeleteResult',
+          'cardDeleteErrors',
+          '预检失败：文件读取异常',
+          cardDeleteLastErrors
+        );
+      }
+    }
+
+    function confirmCardDelete() {
+      const dealer = getCurrentDealer();
+      if (!dealer) return showMessage('请先进入一个类型');
+      if (!pendingCardDelete) {
+        return showMessage('请先预检手机号批量删除文件');
+      }
+
+      const deleteIdSet = new Set(pendingCardDelete.deleteCardIds);
+      if (!deleteIdSet.size) {
+        showMessage('没有可删除的手机卡数据');
+        return;
+      }
+
+      state.companies.forEach((company) => {
+        company.dealers.forEach((item) => {
+          item.cards = item.cards.filter((card) => !deleteIdSet.has(card.id));
+        });
+      });
+
+      if (editingCardId !== null && deleteIdSet.has(editingCardId)) {
+        editingCardId = null;
+        toggleEditPanel(false);
+      }
+
+      const affected = deleteIdSet.size;
+      pendingCardDelete = null;
+      refreshAll();
+      showMessage(`手机号批量删除完成，共删除 ${affected} 条`);
+    }
+
+    function downloadDealerTemplate() {
+      if (typeof XLSX !== 'undefined') {
+        const ws = XLSX.utils.aoa_to_sheet([['名称', '联系人', '电话']]);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, '类型');
+        XLSX.writeFile(wb, '类型导入模板.xlsx');
+        return;
+      }
+      const tpl = '名称,联系人,电话\n';
+      downloadTextFile('类型导入模板.csv', tpl);
+    }
+
+    function downloadCardTemplate() {
+      if (typeof XLSX !== 'undefined') {
+        const ws = XLSX.utils.aoa_to_sheet([['手机号', '制卡日期']]);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, '手机卡');
+        XLSX.writeFile(wb, '手机卡导入模板.xlsx');
+        return;
+      }
+      const tpl = '手机号,制卡日期\n';
+      downloadTextFile('手机卡导入模板.csv', tpl);
+    }
+
+    function downloadCardDeleteTemplate() {
+      if (typeof XLSX !== 'undefined') {
+        const ws = XLSX.utils.aoa_to_sheet([['手机号']]);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, '批量删除');
+        XLSX.writeFile(wb, '手机号批量删除模板.xlsx');
+        return;
+      }
+      const tpl = '手机号\n';
+      downloadTextFile('手机号批量删除模板.csv', tpl);
+    }
+
+    document.getElementById('btnCompanyView').addEventListener('click', () => {
+      setView('company');
+      renderCompanies();
+    });
+
+    document.getElementById('btnNotifyView').addEventListener('click', () => {
+      setView('notify');
+      renderNotifications();
+    });
+
+    document.getElementById('addCompanyBtn').addEventListener('click', addCompany);
+    document.getElementById('runGlobalSearchBtn').addEventListener('click', applyGlobalSearch);
+    document.getElementById('resetGlobalSearchBtn').addEventListener('click', resetGlobalSearch);
+    document.getElementById('globalSearchKeyword').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') applyGlobalSearch();
+    });
+    document.getElementById('addDealerBtn').addEventListener('click', addDealer);
+    document.getElementById('addCardBtn').addEventListener('click', addCard);
+    document.getElementById('backToCompanyBtn').addEventListener('click', () => {
+      setView('company');
+      renderCompanies();
+    });
+    document.getElementById('backToDealerBtn').addEventListener('click', () => {
+      setView('dealer');
+      renderDealers();
+    });
+    document.getElementById('searchCardBtn').addEventListener('click', applyCardSearch);
+    document.getElementById('resetCardSearchBtn').addEventListener('click', resetCardSearch);
+    document.getElementById('downloadDealerTplBtn').addEventListener('click', downloadDealerTemplate);
+    document.getElementById('previewDealerImportBtn').addEventListener('click', previewDealerImport);
+    document.getElementById('confirmDealerImportBtn').addEventListener('click', confirmDealerImport);
+    document.getElementById('exportDealerImportErrorsBtn').addEventListener('click', () => exportImportErrors('dealer'));
+    document.getElementById('downloadCardTplBtn').addEventListener('click', downloadCardTemplate);
+    document.getElementById('previewCardImportBtn').addEventListener('click', previewCardImport);
+    document.getElementById('confirmCardImportBtn').addEventListener('click', confirmCardImport);
+    document.getElementById('exportCardImportErrorsBtn').addEventListener('click', () => exportImportErrors('card'));
+    document.getElementById('downloadCardDeleteTplBtn').addEventListener('click', downloadCardDeleteTemplate);
+    document.getElementById('previewCardDeleteBtn').addEventListener('click', previewCardDelete);
+    document.getElementById('confirmCardDeleteBtn').addEventListener('click', confirmCardDelete);
+    document.getElementById('exportCardDeleteErrorsBtn').addEventListener('click', () => exportImportErrors('card-delete'));
+    document.getElementById('saveCardEditBtn').addEventListener('click', saveCardEdit);
+    document.getElementById('cancelCardEditBtn').addEventListener('click', cancelCardEdit);
+
+    initializeApp();
+
+    window.openCompany = openCompany;
+    window.openDealer = openDealer;
+    window.editCompany = editCompany;
+    window.deleteCompany = deleteCompany;
+    window.editDealer = editDealer;
+    window.deleteDealer = deleteDealer;
+    window.openDealerFromSearch = openDealerFromSearch;
+    window.editCard = editCard;
+    window.deleteCard = deleteCard;
+  </script>
+</body>
+</html>
